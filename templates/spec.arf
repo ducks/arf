@@ -1,0 +1,17 @@
+schema_version = 2
+status = "draft"
+what = "Describe the observable change"
+why = "Describe the problem and constraints"
+how = "Describe implementation boundaries and approach"
+backup = "Describe fallback or rollback"
+
+[context]
+scope = ["Define included behavior"]
+non_goals = []
+inputs = "Describe inputs and failure cases"
+outputs = "Describe outputs and side effects"
+acceptance = ["State a measurable acceptance criterion"]
+tests = ["Describe how to verify that criterion"]
+evidence = []
+risks = []
+open_questions = ["Inspect source and replace draft text before marking ready"]

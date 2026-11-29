@@ -1,0 +1,10 @@
+schema_version = 2
+status = "ready"
+what = "Narrow ARF to a shared specification and roadmap workflow"
+why = "Keep planning artifacts in an ordinary project folder and make them reusable by specialized tools"
+
+[[steps]]
+order = 1
+spec = "local-planning"
+summary = "Introduce local planning documents, authoring commands and structural validation"
+depends_on = []

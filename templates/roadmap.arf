@@ -1,0 +1,10 @@
+schema_version = 2
+status = "draft"
+what = "Describe the project outcome"
+why = "Describe why this work is needed"
+
+[[steps]]
+order = 1
+spec = "first-step"
+summary = "Describe the first deliverable"
+depends_on = []
