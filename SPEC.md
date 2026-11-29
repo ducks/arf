@@ -1,162 +1,56 @@
-# ARF: Agent Reasoning Format
+# ARF planning format, version 2
 
-A standard format for structured agent reasoning.
+ARF is UTF-8 TOML for specifications and roadmaps. Version 2 replaces the old
+unversioned reasoning record format. Canonical examples live in
+[templates/spec.arf](templates/spec.arf) and
+[templates/roadmap.arf](templates/roadmap.arf). The Rust types and validator in
+[src/lib.rs](src/lib.rs) implement this contract. No Git metadata is required.
 
-## Why
+## Storage
 
-AI agents modify code, make decisions, and take actions. Today, their reasoning
-is buried in chat logs or lost entirely. ARF provides a standard format for
-agents to declare intent and capture reasoning in a way that:
+`.arf/specs/<name>.arf` contains one specification. `.arf/roadmap.arf` contains
+one roadmap. Names contain 1–100 ASCII lowercase letters, digits, hyphens or
+underscores, without extensions or path separators. A step's `spec` resolves
+only inside `.arf/specs/`; no arbitrary file path is accepted.
 
-- Humans can review (in PRs, audits, postmortems)
-- Other agents can consume (multi-agent workflows)
-- Tools can validate and process
+## Specification
 
-## Core Schema
+All fields in the template are required; unknown fields are rejected. The top
+level has `schema_version = 2`, `status = "draft" | "ready"`, and nonempty strings
+`what`, `why`, `how`, `backup`. Preserve the familiar ARF action, rationale,
+approach and fallback fields. `context` contains:
 
-An ARF record in TOML:
+- `scope`: nonempty array of included behaviors.
+- `non_goals`: array of explicitly excluded behaviors (may be empty).
+- `inputs`, `outputs`: nonempty descriptions of contracts and side effects.
+- `acceptance`, `tests`: nonempty arrays of measurable criteria and checks.
+- `evidence`: array of source paths/revisions, observations, or requirements.
+- `risks`: array of compatibility, rollout, or implementation risks.
+- `open_questions`: array of unresolved decisions or missing evidence.
 
-```toml
-what = "string (required)"
-why = "string (required)"
-how = "string (optional)"
-backup = "string (optional)"
-outcome = "success | failure | partial (optional)"
+Every array member must be nonempty. Ready specs require evidence and no open
+questions. Readiness is an author's assertion, not proof of correctness;
+validation cannot detect invented evidence or vague acceptance criteria.
 
-[context]
-# arbitrary metadata
-```
+## Roadmap
 
-### Required Fields
+Required fields: `schema_version = 2`, `status`, nonempty `what` and `why`, and
+one or more `[[steps]]`. Each step has a positive integer `order`, unique `spec`,
+nonempty `summary`, and `depends_on` array of other step names. Each dependency
+must exist, appear once, and have a strictly lower order. This rejects cycles
+and self references. Equal orders are allowed for independent steps; array
+order is not execution order. ARF does not execute any steps.
 
-**what** - Concrete action being taken. Not "I will analyze" but "Add
-validation to prevent negative values in calculate_total()".
+All referenced specs must exist and validate. A ready roadmap requires ready
+specs. `arf check` also validates every spec in the directory, including those
+not on the roadmap. `arf check --ready` requires every document to be ready.
+Schemas are strict to catch misspelled fields; breaking changes require a new
+version. JSON output uses an envelope `{ "schema_version": 2, "data": ... }`;
+runtime errors use `{ "schema_version": 2, "error": "..." }` on stderr.
 
-**why** - Reasoning behind this approach. Why this solution over alternatives?
-What problem does it solve?
+## Writing useful plans
 
-### Optional Fields
-
-**how** - Implementation details. Code snippets, file paths, specific changes.
-
-**backup** - Rollback plan if it fails. What to do if this breaks something.
-
-**outcome** - Result after execution: `success`, `failure`, or `partial`.
-Can include details: `{"outcome": "failure", "reason": "tests failed"}`.
-
-**context** - Arbitrary metadata. Timestamps, commit SHAs, session IDs, etc.
-
-## Usage Patterns
-
-### 1. Pre-Action Declaration
-
-Agent declares intent BEFORE acting:
-
-```toml
-what = "Add input validation to user registration"
-why = "Current code allows SQL injection via email field"
-how = "Add parameterized queries in register_user()"
-backup = "Revert commit if integration tests fail"
-```
-
-### 2. Post-Action Record
-
-Agent records what happened AFTER acting:
-
-```toml
-what = "Add input validation to user registration"
-why = "Current code allows SQL injection via email field"
-how = "Added parameterized queries in register_user()"
-outcome = "success"
-
-[context]
-commit = "abc123"
-files_changed = ["src/auth.rs"]
-```
-
-### 3. Multi-Agent Handoff
-
-Agent A passes structured reasoning to Agent B:
-
-```toml
-what = "Identified N+1 query in user_posts()"
-why = "Each post triggers separate author lookup"
-how = "Recommend eager loading with includes(:author)"
-
-[context]
-source_agent = "analyzer"
-confidence = 0.95
-```
-
-## Prompt Template
-
-To get ARF-formatted output from an LLM:
-
-```
-Before acting, output your reasoning in this format:
-
-### What
-Concrete action you're taking (not "I will analyze" - be specific)
-
-### Why
-Reasoning behind this approach
-
-### How
-Implementation details (optional)
-
-### Backup
-Rollback plan if it fails (optional)
-
-DO NOT narrate your investigation. Output ONLY the structured reasoning.
-```
-
-## Examples
-
-### Bug Fix
-
-```toml
-what = "Fix off-by-one error in pagination"
-why = "Users report missing last item on each page. Loop uses < instead of <="
-how = "Change line 42: `i < count` to `i <= count`"
-backup = "Revert if pagination tests fail"
-outcome = "success"
-
-[context]
-issue = "#123"
-commit = "def456"
-```
-
-### Architecture Decision
-
-```toml
-what = "Use Redis for session storage instead of PostgreSQL"
-why = "Session lookups are 100x more frequent than writes. Redis reduces p99 latency from 50ms to 2ms"
-how = "Add redis-rs dependency, implement SessionStore trait"
-backup = "Keep PostgreSQL adapter as fallback if Redis unavailable"
-```
-
-### Code Review Finding
-
-```toml
-what = "Flag potential race condition in cache invalidation"
-why = "delete() and set() not atomic - stale data possible under load"
-how = "Recommend using WATCH/MULTI/EXEC or lua script"
-
-[context]
-file = "src/cache.rs"
-line = 89
-severity = "medium"
-```
-
-## File Format
-
-ARF records can be stored as:
-
-- **TOML** - Single record per `.arf` file or embedded in other TOML
-- **TOML stream** - Multiple `[[record]]` entries in one file
-- **Embedded** - In commit messages, PR descriptions, comments
-
-## Versioning
-
-This is ARF v0.1. The format is intentionally minimal. Extensions should use
-the `context` field rather than adding new top-level fields.
+Inspect the existing codebase and record source evidence before declaring a
+plan ready. Split work by observable deliverable, with acceptance checks and
+explicit dependency edges. Keep drafts honest about unknowns. A roadmap is an
+implementation handoff, not a claim that its work has been completed.

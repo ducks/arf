@@ -1,0 +1,17 @@
+schema_version = 2
+status = "ready"
+what = "Replace ARF reasoning tracking with local specification and roadmap authoring"
+why = "Keep plans alongside project files and provide a shared format for tools such as rewrite-in-rust"
+how = "Use strict versioned TOML models, ordinary .arf directory storage, creation and inspection commands, and dependency validation"
+backup = "Retain the old Git history and archived worktree; do not reinterpret legacy documents automatically"
+
+[context]
+scope = ["Local spec and roadmap creation, inspection and validation", "Structured output for other tools", "Repository-local agent authoring instructions"]
+non_goals = ["Executing plans", "Model API integrations", "Reasoning tracking and Git synchronization", "Automatic legacy conversion"]
+inputs = "User- or agent-authored schema 2 TOML files and an explicit project directory"
+outputs = "Validated .arf/specs/*.arf and .arf/roadmap.arf documents; plain text or versioned JSON command output"
+acceptance = ["Initialization works outside Git and creates no branch or worktree", "Existing files and legacy worktrees are preserved", "Missing references, duplicate steps and cyclic dependencies fail validation", "Draft readiness is never implied by successful structural validation"]
+tests = ["cargo test --locked", "cargo fmt --check", "cargo clippy --locked --all-targets -- -D warnings", "Run rewrite-in-rust/scripts/check-arf.py against this binary"]
+evidence = ["Source baseline: 4e438b06461686287ded15b9ad2d39680d926c75", "Previous src/commands/spec.rs only listed and displayed specs", "Existing lok/finna TOML conventions use what, why, how, backup and ordered steps", "Implementation and behavioral checks: src/lib.rs and tests/cli.rs"]
+risks = ["Breaking CLI and library interface change", "Legacy consumers need explicit schema adaptation", "Structural validation cannot establish the truth of source evidence or test sufficiency"]
+open_questions = []
