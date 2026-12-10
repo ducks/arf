@@ -1,6 +1,6 @@
 [package]
 name = "arf-cli"
-version = "20260607.0.4"
+version = "20261210.0.0"
 edition = "2021"
 authors = ["Jake Goldsborough <github@pancakes.email>"]
 description = "Write and validate agent specifications and roadmaps in a local .arf folder."
